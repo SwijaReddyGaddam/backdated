@@ -1,0 +1,30 @@
+name: warehouse
+version: "0.1.0"
+config-version: 2
+profile: backdated
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+log-path: "logs"
+
+flags:
+  send_anonymous_usage_stats: false
+  use_colors: false
+
+vars:
+  # Directory holding the Parquet sources; the CLI always passes it explicitly.
+  source_dir: "../data"
+  # Highest change batch that is visible to the models.
+  max_batch: 999
+  open_end_date: "9999-12-31"
+
+models:
+  warehouse:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
