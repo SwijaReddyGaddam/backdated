@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Parquet files read in place through the dbt-duckdb external_location option.
+    tables:
+      - name: account_changes
+        description: >
+          One row per change event. Every event carries the account's full attribute set from
+          its effective date. Batches land as separate files; stg_account_changes applies the
+          max_batch variable.
+        meta:
+          external_location: "read_parquet('{{ var('source_dir') }}/changes/batch_*.parquet')"
+      - name: invoices
+        meta:
+          external_location: "read_parquet('{{ var('source_dir') }}/invoices.parquet')"
+      - name: territories
+        meta:
+          external_location: "read_parquet('{{ var('source_dir') }}/territories.parquet')"
+      - name: reps
+        meta:
+          external_location: "read_parquet('{{ var('source_dir') }}/reps.parquet')"
