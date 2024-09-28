@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: int_account_change_events
+    columns:
+      - name: change_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: same_date_correction_keeps_the_last_recorded_entry
+    model: int_account_change_events
+    given:
+      - input: ref('stg_account_changes')
+        rows:
+          - {change_id: c1, account_id: A1, territory_id: T-1, rep_id: R-1, segment: restaurant, effective_date: '2025-01-01', recorded_at: '2025-01-01 09:00:00', batch_id: 1}
+          - {change_id: c2, account_id: A1, territory_id: T-2, rep_id: R-1, segment: restaurant, effective_date: '2025-02-01', recorded_at: '2025-02-01 09:00:00', batch_id: 1}
+          - {change_id: c3, account_id: A1, territory_id: T-3, rep_id: R-1, segment: restaurant, effective_date: '2025-02-01', recorded_at: '2025-02-05 09:00:00', batch_id: 2}
+    expect:
+      rows:
+        - {change_id: c1, account_id: A1, territory_id: T-1, effective_date: '2025-01-01', last_batch_id: 2}
+        - {change_id: c3, account_id: A1, territory_id: T-3, effective_date: '2025-02-01', last_batch_id: 2}
+
+  - name: no_op_change_is_dropped
+    model: int_account_change_events
+    given:
+      - input: ref('stg_account_changes')
+        rows:
+          - {change_id: c1, account_id: A1, territory_id: T-1, rep_id: R-1, segment: restaurant, effective_date: '2025-01-01', recorded_at: '2025-01-01 09:00:00', batch_id: 1}
+          - {change_id: c2, account_id: A1, territory_id: T-1, rep_id: R-1, segment: restaurant, effective_date: '2025-03-01', recorded_at: '2025-03-01 09:00:00', batch_id: 2}
+    expect:
+      rows:
+        - {change_id: c1, account_id: A1, territory_id: T-1, effective_date: '2025-01-01', last_batch_id: 2}
