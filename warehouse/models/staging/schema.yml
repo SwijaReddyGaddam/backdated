@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_account_changes
+    columns:
+      - name: change_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests: [not_null]
+      - name: territory_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_territories')
+                field: territory_id
+      - name: rep_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_reps')
+                field: rep_id
+      - name: effective_date
+        data_tests: [not_null]
+      - name: recorded_at
+        data_tests: [not_null]
+      - name: batch_id
+        data_tests: [not_null]
+  - name: stg_invoices
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests: [not_null]
+      - name: net_amount_cents
+        data_tests: [not_null]
+  - name: stg_territories
+    columns:
+      - name: territory_id
+        data_tests: [unique, not_null]
+  - name: stg_reps
+    columns:
+      - name: rep_id
+        data_tests: [unique, not_null]
