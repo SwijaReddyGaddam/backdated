@@ -1,0 +1,34 @@
+version: 2
+
+unit_tests:
+  - name: backdated_change_lands_between_two_versions
+    description: B entered late with effective date d2 re-splits A[d1,open) and sits before C[d3,open).
+    model: dim_account_scd2
+    given:
+      - input: ref('int_account_change_events')
+        rows:
+          - {account_id: A1, territory_id: T-A, rep_id: R-1, segment: restaurant, effective_date: '2025-01-01', batch_id: 1, last_batch_id: 3}
+          - {account_id: A1, territory_id: T-B, rep_id: R-1, segment: restaurant, effective_date: '2025-02-01', batch_id: 3, last_batch_id: 3}
+          - {account_id: A1, territory_id: T-C, rep_id: R-1, segment: restaurant, effective_date: '2025-03-01', batch_id: 2, last_batch_id: 3}
+    expect:
+      rows:
+        - {account_id: A1, territory_id: T-A, valid_from: '2025-01-01', valid_to: '2025-02-01', version_no: 1, is_current: false, last_batch_id: 3}
+        - {account_id: A1, territory_id: T-B, valid_from: '2025-02-01', valid_to: '2025-03-01', version_no: 2, is_current: false, last_batch_id: 3}
+        - {account_id: A1, territory_id: T-C, valid_from: '2025-03-01', valid_to: '9999-12-31', version_no: 3, is_current: true, last_batch_id: 3}
+        - {account_id: unknown, territory_id: unknown, valid_from: '1900-01-01', valid_to: '9999-12-31', version_no: 1, is_current: true, last_batch_id: 0}
+
+  - name: revert_a_to_b_to_a_gives_three_versions
+    description: Returning to an earlier value is a real change, so A, B, A is three versions.
+    model: dim_account_scd2
+    given:
+      - input: ref('int_account_change_events')
+        rows:
+          - {account_id: A1, territory_id: T-A, rep_id: R-1, segment: restaurant, effective_date: '2025-01-01', batch_id: 1, last_batch_id: 2}
+          - {account_id: A1, territory_id: T-B, rep_id: R-1, segment: restaurant, effective_date: '2025-02-01', batch_id: 1, last_batch_id: 2}
+          - {account_id: A1, territory_id: T-A, rep_id: R-1, segment: restaurant, effective_date: '2025-03-01', batch_id: 2, last_batch_id: 2}
+    expect:
+      rows:
+        - {account_id: A1, territory_id: T-A, valid_from: '2025-01-01', valid_to: '2025-02-01', version_no: 1, is_current: false}
+        - {account_id: A1, territory_id: T-B, valid_from: '2025-02-01', valid_to: '2025-03-01', version_no: 2, is_current: false}
+        - {account_id: A1, territory_id: T-A, valid_from: '2025-03-01', valid_to: '9999-12-31', version_no: 3, is_current: true}
+        - {account_id: unknown, territory_id: unknown, valid_from: '1900-01-01', valid_to: '9999-12-31', version_no: 1, is_current: true}

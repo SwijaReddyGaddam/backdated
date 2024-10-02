@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: dim_account_scd2
+    description: >
+      Type 2 account dimension rebuilt from the full change history. Validity intervals come from
+      effective dates (valid_from inclusive, valid_to exclusive, 9999-12-31 open end).
+    data_tests:
+      - no_overlapping_validity: &validity
+          arguments:
+            partition_by: account_id
+            valid_from: valid_from
+            valid_to: valid_to
+      - no_gaps_in_validity: *validity
+      - one_current_row: &current
+          arguments:
+            partition_by: account_id
+            is_current: is_current
+    columns: &dim_columns
+      - name: account_sk
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests: [not_null]
+      - name: territory_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_territories')
+                field: territory_id
+              config:
+                where: "account_id <> 'unknown'"
+      - name: rep_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_reps')
+                field: rep_id
+              config:
+                where: "account_id <> 'unknown'"
+      - name: valid_from
+        data_tests: [not_null]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: version_no
+        data_tests: [not_null]
+      - name: is_current
+        data_tests: [not_null]
+
+  - name: dim_account_scd2_incr
+    description: >
+      Incremental twin of dim_account_scd2 (delete+insert on account_id). Each new batch
+      recomputes only the accounts it touched; last_batch_id records the newest batch per account.
+    data_tests:
+      - no_overlapping_validity: *validity
+      - no_gaps_in_validity: *validity
+      - one_current_row: *current
+    columns: *dim_columns
+
+  - name: dim_account_naive_snapshot
+    description: Snapshot-style dimension keyed on recorded_at. Comparison only.
+    columns:
+      - name: account_id
+        data_tests: [not_null]
+
+  - name: fct_invoices
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: account_sk_as_was
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account_scd2')
+                field: account_sk
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account_scd2')
+                field: account_id
+
+  - name: mart_revenue_as_was
+    columns:
+      - name: revenue_cents
+        data_tests: [not_null]
+  - name: mart_revenue_as_is
+    columns:
+      - name: revenue_cents
+        data_tests: [not_null]
+  - name: mart_restatement_bridge
+    columns:
+      - name: territory_id
+        data_tests: [unique, not_null]
